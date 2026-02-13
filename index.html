@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDX Rain Check 🌧️</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌧️</text></svg>">
+<meta name="description" content="Will it rain in Portland in the next 2 hours? Quick answer with precipitation forecast.">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --card: #141414;
+    --border: #222;
+    --text: #e5e5e5;
+    --text-dim: #888;
+    --accent: #3b82f6;
+    --green: #22c55e;
+    --yellow: #eab308;
+    --red: #ef4444;
+    --rain: #60a5fa;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .container {
+    width: 100%;
+    max-width: 420px;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  header h1 {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  header h1 span { margin-right: 6px; }
+  .subtitle {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 12px;
+  }
+  .answer {
+    text-align: center;
+    padding: 32px 24px;
+  }
+  .answer-icon {
+    font-size: 48px;
+    margin-bottom: 12px;
+  }
+  .answer-text {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    margin-bottom: 8px;
+  }
+  .answer-sub {
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+  .answer.no .answer-text { color: var(--green); }
+  .answer.light .answer-text { color: var(--yellow); }
+  .answer.yes .answer-text { color: var(--rain); }
+  .answer.heavy .answer-text { color: var(--red); }
+
+  .temps {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 16px;
+  }
+  .temp-item {
+    text-align: center;
+  }
+  .temp-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+  }
+  .temp-value {
+    font-size: 20px;
+    font-weight: 600;
+  }
+
+  .chart-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+  }
+  .chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 80px;
+  }
+  .bar-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: flex-end;
+  }
+  .bar {
+    width: 100%;
+    border-radius: 4px 4px 2px 2px;
+    min-height: 2px;
+    background: var(--rain);
+    opacity: 0.8;
+    transition: height 0.3s;
+  }
+  .bar.zero {
+    background: var(--border);
+    opacity: 0.4;
+    height: 2px !important;
+  }
+  .bar-label {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 6px;
+    white-space: nowrap;
+  }
+  .bar-amount {
+    font-size: 9px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+
+  .footer {
+    text-align: center;
+    margin-top: 16px;
+  }
+  .updated {
+    font-size: 11px;
+    color: #444;
+  }
+  .embed-cta {
+    font-size: 11px;
+    color: var(--accent);
+    text-decoration: none;
+    display: inline-block;
+    margin-top: 8px;
+    opacity: 0.6;
+    transition: opacity 0.15s;
+  }
+  .embed-cta:hover { opacity: 1; }
+
+  .loading {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text-dim);
+    font-size: 14px;
+  }
+  .loading .spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--border);
+    border-top-color: var(--rain);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-bottom: 12px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error {
+    text-align: center;
+    padding: 32px;
+    color: var(--red);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1><span>🌧️</span>PDX Rain Check</h1>
+    <div class="subtitle">Portland, Oregon</div>
+  </header>
+
+  <div class="card" id="main-card">
+    <div class="loading">
+      <div class="spinner"></div>
+      <div>Checking the sky...</div>
+    </div>
+  </div>
+
+  <div class="card" id="chart-card" style="display:none;">
+    <div class="chart-title">Next 2 hours — precipitation</div>
+    <div class="chart" id="chart"></div>
+  </div>
+
+  <div class="footer">
+    <div class="updated" id="updated"></div>
+    <a class="embed-cta" href="#embed" onclick="showEmbed(event)">📋 Embed this widget</a>
+  </div>
+</div>
+
+<script>
+const LAT = 45.5152;
+const LON = -122.6784;
+const REFRESH_MS = 5 * 60 * 1000;
+
+async function fetchWeather() {
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,apparent_temperature,weather_code&hourly=precipitation_probability,precipitation&timezone=America/Los_Angeles&forecast_hours=3`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('API error');
+  return res.json();
+}
+
+function getAnswer(probs, precips) {
+  const maxProb = Math.max(...probs);
+  const totalPrecip = precips.reduce((a, b) => a + b, 0);
+
+  if (maxProb <= 10 && totalPrecip < 0.1) {
+    return { cls: 'no', icon: '☀️', text: 'Nope, you\'re good', sub: 'No rain expected in the next 2 hours' };
+  } else if (maxProb <= 30) {
+    return { cls: 'no', icon: '🌤️', text: 'Probably not', sub: `Up to ${maxProb}% chance — you'll likely stay dry` };
+  } else if (maxProb <= 60) {
+    return { cls: 'light', icon: '🌦️', text: 'Maybe — be ready', sub: `${maxProb}% chance, could see light rain` };
+  } else if (totalPrecip < 2) {
+    return { cls: 'yes', icon: '🌧️', text: 'Yes, light rain', sub: 'Grab a jacket, Portland-style drizzle incoming' };
+  } else {
+    return { cls: 'heavy', icon: '⛈️', text: 'Yes, bring an umbrella', sub: `${totalPrecip.toFixed(1)}mm expected — it's coming down` };
+  }
+}
+
+function renderChart(hours, precips, probs) {
+  const chart = document.getElementById('chart');
+  const maxPrecip = Math.max(...precips, 0.5);
+  chart.innerHTML = '';
+
+  for (let i = 0; i < Math.min(8, hours.length); i++) {
+    const col = document.createElement('div');
+    col.className = 'bar-col';
+
+    const amount = document.createElement('div');
+    amount.className = 'bar-amount';
+    amount.textContent = precips[i] > 0 ? `${precips[i].toFixed(1)}mm` : '';
+
+    const bar = document.createElement('div');
+    bar.className = precips[i] > 0 ? 'bar' : 'bar zero';
+    const h = precips[i] > 0 ? Math.max(8, (precips[i] / maxPrecip) * 70) : 2;
+    bar.style.height = h + 'px';
+
+    const label = document.createElement('div');
+    label.className = 'bar-label';
+    const d = new Date(hours[i]);
+    label.textContent = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(' ', '');
+
+    col.appendChild(amount);
+    col.appendChild(bar);
+    col.appendChild(label);
+    chart.appendChild(col);
+  }
+}
+
+async function update() {
+  try {
+    const data = await fetchWeather();
+    const current = data.current;
+    const hourly = data.hourly;
+
+    const probs = hourly.precipitation_probability.slice(0, 3);
+    const precips = hourly.precipitation.slice(0, 3);
+    const hours = hourly.time.slice(0, 8);
+    const precipsFull = hourly.precipitation.slice(0, 8);
+    const probsFull = hourly.precipitation_probability.slice(0, 8);
+
+    const answer = getAnswer(probs, precips);
+
+    const tempF = Math.round(current.temperature_2m * 9/5 + 32);
+    const feelsF = Math.round(current.apparent_temperature * 9/5 + 32);
+
+    document.getElementById('main-card').innerHTML = `
+      <div class="answer ${answer.cls}">
+        <div class="answer-icon">${answer.icon}</div>
+        <div class="answer-text">${answer.text}</div>
+        <div class="answer-sub">${answer.sub}</div>
+        <div class="temps">
+          <div class="temp-item">
+            <div class="temp-label">Now</div>
+            <div class="temp-value">${tempF}°</div>
+          </div>
+          <div class="temp-item">
+            <div class="temp-label">Feels like</div>
+            <div class="temp-value">${feelsF}°</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('chart-card').style.display = '';
+    renderChart(hours, precipsFull, probsFull);
+
+    const now = new Date();
+    document.getElementById('updated').textContent = `Updated ${now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+
+  } catch (e) {
+    document.getElementById('main-card').innerHTML = `<div class="error">Couldn't check the weather. Try refreshing.</div>`;
+  }
+}
+
+function showEmbed(e) {
+  e.preventDefault();
+  const code = `<iframe src="${location.href}" width="420" height="500" frameborder="0" style="border-radius:14px;"></iframe>`;
+  navigator.clipboard.writeText(code).then(() => {
+    e.target.textContent = '✅ Embed code copied!';
+    setTimeout(() => { e.target.textContent = '📋 Embed this widget'; }, 2000);
+  });
+}
+
+update();
+setInterval(update, REFRESH_MS);
+</script>
+</body>
+</html>
